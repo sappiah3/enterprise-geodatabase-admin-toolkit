@@ -1,0 +1,26 @@
+# Enterprise Geodatabase Admin Toolkit — Configuration
+# Copy to settings.yaml and fill in your connection details.
+# NEVER commit settings.yaml with real credentials to Git.
+
+global:
+  idle_disconnect_min:    60
+  delete_posted_versions: true
+  log_level:              INFO
+
+environments:
+
+  production:
+    sde_path: "connections/production.sde"
+    email:
+      smtp_host:      "smtp.yourorg.com"
+      smtp_port:      25
+      from_address:   "gdb_admin@yourorg.com"
+      to_addresses:
+        - "gis_team@yourorg.com"
+        - "it_dba@yourorg.com"
+
+  staging:
+    sde_path: "connections/staging.sde"
+
+  development:
+    sde_path: "connections/development.sde"

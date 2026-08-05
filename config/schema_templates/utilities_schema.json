@@ -1,0 +1,158 @@
+{
+  "_comment": "Utilities GIS Schema Template — Water Distribution Network",
+  "_description": "Deploy with: python scripts/schema_deploy.py --template config/schema_templates/utilities_schema.json",
+
+  "domains": [
+    {
+      "name":        "WaterMainMaterial",
+      "type":        "CODED",
+      "field_type":  "TEXT",
+      "description": "Water main pipe material types",
+      "values": {
+        "DI":  "Ductile Iron",
+        "PVC": "Polyvinyl Chloride",
+        "AC":  "Asbestos Cement",
+        "CIP": "Cast Iron Pipe",
+        "HDPE":"High Density Polyethylene",
+        "STL": "Steel",
+        "UNK": "Unknown"
+      }
+    },
+    {
+      "name":        "AssetStatus",
+      "type":        "CODED",
+      "field_type":  "TEXT",
+      "description": "Operational status for all utility assets",
+      "values": {
+        "ACTIVE":    "Active",
+        "INACTIVE":  "Inactive",
+        "ABANDONED": "Abandoned",
+        "PROPOSED":  "Proposed",
+        "UNKNOWN":   "Unknown"
+      }
+    },
+    {
+      "name":        "ValveType",
+      "type":        "CODED",
+      "field_type":  "TEXT",
+      "description": "Water valve types",
+      "values": {
+        "GATE":       "Gate Valve",
+        "BUTTERFLY":  "Butterfly Valve",
+        "BALL":       "Ball Valve",
+        "CHECK":      "Check Valve",
+        "AIR":        "Air Release Valve",
+        "PRESSURE":   "Pressure Reducing Valve"
+      }
+    },
+    {
+      "name":        "PipeDiameterInches",
+      "type":        "RANGE",
+      "field_type":  "DOUBLE",
+      "description": "Valid pipe diameter range in inches",
+      "min_value":   0.5,
+      "max_value":   120.0
+    },
+    {
+      "name":        "PressurePSI",
+      "type":        "RANGE",
+      "field_type":  "DOUBLE",
+      "description": "Operating pressure range in PSI",
+      "min_value":   0.0,
+      "max_value":   300.0
+    }
+  ],
+
+  "feature_datasets": [
+    {
+      "name":              "WaterDistribution",
+      "spatial_reference": 2236,
+      "_comment":          "Florida State Plane East (feet) — WKID 2236",
+
+      "feature_classes": [
+        {
+          "name":          "WaterMains",
+          "alias":         "Water Distribution Mains",
+          "geometry_type": "POLYLINE",
+          "fields": [
+            {"name": "FACILITYID",  "type": "text",   "length": 20,  "alias": "Facility ID",       "nullable": false},
+            {"name": "MATERIAL",    "type": "text",   "length": 10,  "alias": "Pipe Material",      "domain": "WaterMainMaterial"},
+            {"name": "DIAMETER",    "type": "double",               "alias": "Diameter (inches)",   "domain": "PipeDiameterInches"},
+            {"name": "INSTALLDATE", "type": "date",                 "alias": "Install Date"},
+            {"name": "STATUS",      "type": "text",   "length": 10,  "alias": "Asset Status",       "domain": "AssetStatus", "default_value": "ACTIVE"},
+            {"name": "PRESSURE_Z",  "type": "double",               "alias": "Pressure Zone (PSI)", "domain": "PressurePSI"},
+            {"name": "OWNEDBY",     "type": "short",                "alias": "Owned By",            "default_value": 1},
+            {"name": "COMMENTS",    "type": "text",   "length": 255, "alias": "Comments"},
+            {"name": "LASTUPDATE",  "type": "date",                 "alias": "Last Updated"},
+            {"name": "LASTUPDATEBY","type": "text",   "length": 50,  "alias": "Last Updated By"}
+          ]
+        },
+        {
+          "name":          "WaterValves",
+          "alias":         "Water Distribution Valves",
+          "geometry_type": "POINT",
+          "fields": [
+            {"name": "FACILITYID",  "type": "text",   "length": 20,  "alias": "Facility ID",     "nullable": false},
+            {"name": "VALVETYPE",   "type": "text",   "length": 20,  "alias": "Valve Type",      "domain": "ValveType"},
+            {"name": "STATUS",      "type": "text",   "length": 10,  "alias": "Asset Status",    "domain": "AssetStatus", "default_value": "ACTIVE"},
+            {"name": "INSTALLDATE", "type": "date",                  "alias": "Install Date"},
+            {"name": "DIAMETER",    "type": "double",                "alias": "Diameter (inches)","domain": "PipeDiameterInches"},
+            {"name": "NORMALLYOPEN","type": "short",                 "alias": "Normally Open",   "default_value": 1},
+            {"name": "COMMENTS",    "type": "text",   "length": 255, "alias": "Comments"}
+          ]
+        },
+        {
+          "name":          "WaterServiceConnections",
+          "alias":         "Water Service Connections",
+          "geometry_type": "POINT",
+          "fields": [
+            {"name": "FACILITYID",   "type": "text",  "length": 20,  "alias": "Facility ID",      "nullable": false},
+            {"name": "ACCOUNTNO",    "type": "text",  "length": 30,  "alias": "Account Number"},
+            {"name": "STATUS",       "type": "text",  "length": 10,  "alias": "Service Status",   "domain": "AssetStatus", "default_value": "ACTIVE"},
+            {"name": "METERSIZE",    "type": "double",               "alias": "Meter Size (in)",  "domain": "PipeDiameterInches"},
+            {"name": "INSTALLDATE",  "type": "date",                 "alias": "Install Date"},
+            {"name": "COMMENTS",     "type": "text",  "length": 255, "alias": "Comments"}
+          ]
+        }
+      ]
+    }
+  ],
+
+  "relationship_classes": [
+    {
+      "name":            "WaterMain_Valves",
+      "origin_fc":       "WaterDistribution/WaterMains",
+      "destination_fc":  "WaterDistribution/WaterValves",
+      "type":            "SIMPLE",
+      "forward_label":   "Has Valves",
+      "backward_label":  "Belongs to Main",
+      "cardinality":     "ONE_TO_MANY",
+      "origin_pk":       "FACILITYID",
+      "origin_fk":       "FACILITYID"
+    }
+  ],
+
+  "topology_rules": [
+    {
+      "name":              "WaterDistribution_Topology",
+      "feature_dataset":   "WaterDistribution",
+      "cluster_tolerance": 0.001,
+      "feature_classes":   ["WaterMains", "WaterValves"],
+      "rules": [
+        {
+          "rule_type":     "Must Not Have Dangles",
+          "origin_fc":     "WaterMains"
+        },
+        {
+          "rule_type":     "Must Not Self-Overlap",
+          "origin_fc":     "WaterMains"
+        },
+        {
+          "rule_type":     "Point Must Be Covered By Line",
+          "origin_fc":     "WaterValves",
+          "destination_fc":"WaterMains"
+        }
+      ]
+    }
+  ]
+}
